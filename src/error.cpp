@@ -1097,6 +1097,10 @@ gb_internal void release_held_errors(void) {
 }
 
 gb_internal void exit_with_errors(void) {
+	// Parser and checker workers can still be appending to error_values. print_all_errors
+	// sorts that array in place. Hold the collector's recursive mutex until the process
+	// exits so another thread cannot reallocate it underneath the sort.
+	mutex_lock(&global_error_collector.mutex);
 	if (any_errors() || any_warnings()) {
 		print_all_errors();
 	}
